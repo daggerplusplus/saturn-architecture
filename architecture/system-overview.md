@@ -5,7 +5,12 @@ services are, how data moves, and why the AI path is the thing that scales.
 
 ## Layers (top → bottom)
 
-1. **Clients** — a web SPA (React/Vite), and a staff admin UI in the same SPA.
+1. **Clients** — a web SPA (React/Vite), and a staff admin UI in the same SPA. The SPA's
+   pre-auth root is a **public landing page** (a route, not a second site: zero API calls
+   pre-auth, an offline chat demo, honest pricing — see `../decisions/0008`). Inside the
+   authenticated shell, the **AI assistant is a floating chat widget** mounted once at the
+   app root, so its open state and conversation survive route changes; on narrow
+   viewports the panel becomes a full-screen takeover rather than a corner card.
 2. **Edge** — a commercial CDN/WAF (DDoS/edge filtering) → `nginx` for TLS termination →
    the API gateway.
 3. **API gateway** — **Traefik**. Routes by path prefix, validates JWTs *statelessly*
@@ -16,7 +21,16 @@ services are, how data moves, and why the AI path is the thing that scales.
 4. **Services** — eight domain microservices, plus the two gateway-side services above.
 5. **Data & external** — PostgreSQL, Redis, Qdrant, and the self-hosted LLM.
 6. **Cross-cutting** — observability (Prometheus, Grafana, Loki, Jaeger, OpenTelemetry,
-   Grafana Alloy) and **KEDA** queue-depth autoscaling.
+   Grafana Alloy) and **KEDA** queue-depth autoscaling. The log collector (**Alloy**, a
+   promtail replacement) tails the container log files of **all fifteen workloads** on the
+   node — the app and gateway services, the data tier, and the migrate job — and ships
+   them to Loki; tracing exports OTLP to a Jaeger that now runs on the **host** rather
+   than in-cluster (the December monitoring migration). Because those endpoints were moved
+   out-of-band, the repo's k8s manifests were re-synced against a read-only prod capture
+   and verified with a zero-diff
+   `kubectl diff` — the discipline being that **manifests in git match prod**, so a
+   future whole-file apply can't silently kill trace export or log shipping (tracing is
+   fail-open: nothing errors, the data just stops).
 
 ```mermaid
 flowchart TB
@@ -110,7 +124,7 @@ worker pool (KEDA 1→N on job-queue lag) claims a job, then:
 ## Data architecture
 
 - **PostgreSQL — one schema per service.** A single instance (plus a read replica, fronted
-  by PgBouncer) hosts six schemas, one per owning service. Every service connects as its
+  by PgBouncer) hosts seven schemas, one per owning service. Every service connects as its
   **own least-priv role** granted only on its own schema, so a compromised service can
   touch only its own tables. Migrations run as a single versioned `migrate` Job — the one
   component that holds the superuser.
@@ -120,7 +134,12 @@ worker pool (KEDA 1→N on job-queue lag) claims a job, then:
   stateful dependency, so it runs AOF + noeviction (see availability in
   `auth-and-security.md`).
 - **Qdrant — vectors.** Two collections: the RAG corpus (owned by the ingestion service) and per-user
-  chat history (owned by the Assistant). Both are written/read fail-open.
+  chat history (owned by the Assistant). Both are written/read fail-open. The one place a
+  Qdrant write is *not* allowed to fail open is **delete**: permanently deleting a
+  conversation purges its chat-history vectors (so deleted exchanges stop resurfacing in
+  retrieval) via in-request retry plus a durable purge outbox with a background drain
+  worker — the delete never waits on, or fails because of, Qdrant (see
+  `../decisions/0007-resilient-vector-purge-on-delete.md`).
 
 ## Inter-service communication
 
@@ -141,6 +160,31 @@ worker pool (KEDA 1→N on job-queue lag) claims a job, then:
 - Everything else runs at one replica; this is a single-node self-hosted cluster, so
   availability is bought with *process-level* resilience (probes, self-healing consumer
   groups, fail-open paths, off-box backups) rather than multi-replica HA.
+
+## How a change reaches prod (QA-first promotion)
+
+The deployment path is a **pipeline, not a push**:
+
+1. **A disposable QA cluster** — a throwaway kind cluster on a second machine that runs
+   the *same* `infra/k8s` manifests with literal, scripted rewrites (storage class,
+   registry host, Traefik/KEDA install). The prod manifests stay the single source of
+   truth; nothing is hand-edited for QA. The loop is one command: build → deploy →
+   **smoke test with a real LLM round-trip** → report.
+2. **Digest-pinned images.** Every app image in the manifests is pinned `@sha256:` — QA
+   and prod pull from the *same* registry under the *same* tag scheme, so without pins an
+   unvalidated QA build could drift into prod on the next pull (a KEDA scale-up, an OOM
+   restart, a node reboot) with no deploy and no record. A registry push cannot move prod
+   until the pin line is re-pinned and applied.
+3. **QA validates the exact digests.** The QA run overrides the pin *only* for images
+   built that run; services not rebuilt keep prod's pin, so a bare QA run reproduces prod
+   exactly. After a passing smoke test the validated digests are stamped into
+   `infra/k8s/*.yaml` in a commit — the deploy script never edits manifests itself.
+4. **Prod promotion is per-command and owner-approved.** The agent's cluster access is
+   non-prod only; each prod `kubectl` step runs as its own approved command, verified
+   read-only between steps (the conversation-delete feature shipped as six such steps,
+   each confirmed before the next). The promotion's pre-flight diffs are also what keeps
+   the **manifest-sync** discipline honest: prod-vs-repo drift found there gets fixed in
+   the repo, not papered over.
 
 ## How it got here (strangler-fig)
 

@@ -75,3 +75,10 @@ The topology removes per-service's *structural* objection but not the shared tab
 - **Deferred, deliberately.** The design and the tradeoffs are the artifact; the build is
   staged for when it's wanted (event-producing services first). Recording the decision now
   means it isn't made on the fly, and the corrected comments point at a concrete plan.
+- **The shape is no longer hypothetical, at reduced scope.** The conversation-delete path
+  shipped a real durable outbox — `conversations.pending_vector_purges` (migration 1110) +
+  a background drain worker with capped exponential backoff — for the cross-system vector
+  purge that delete owes Qdrant. It is deliberately narrower than this ADR (no Redis
+  relay, no consumer-group dedup; the entry *is* the retry schedule) and it does not
+  change this ADR's status: the bus relay is still the plan for the dropped-`XADD` gap.
+  See [0007](./0007-resilient-vector-purge-on-delete.md).
