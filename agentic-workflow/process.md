@@ -8,7 +8,7 @@ convention, not a claim.
 **The short version:** every code change ships with a **validation record** that says what
 was asked, what I decided, what the agent did, what tests ran (including a test that was
 proven to *fail before* the fix), what was explicitly *not* done, and whether it was
-verified live and shipped. One folder per change, for every change. **~70 of them** exist
+verified live and shipped. One folder per change, for every change. **~125 of them** exist
 for this project; [`sample-validation-record.md`](./sample-validation-record.md) is one,
 sanitized.
 

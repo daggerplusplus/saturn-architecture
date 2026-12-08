@@ -100,12 +100,27 @@ The layers, in the order they landed (all merged):
      drives every owner-scoped endpoint with the *wrong* identity, and asserts **404/403
      with no data leaked**. It's a *regression guard* — the scoping is already in the
      code (`WHERE id = $1 AND user_id = $2`); the suite *locks it in* so a future change
-     that drops a scope fails CI.
+     that drops a scope fails CI. New owner-scoped endpoints are built to the same rule
+     from day one — the permanent conversation delete answers **404 for
+     missing / foreign / already-deleted, never a 403** that would confirm another
+     user's conversation exists.
    - **In-process LLM cost-cap tests** — the rate-limit 429 cliff and the global
      fail-closed cap, run with a **dead LLM endpoint** so they need *zero* real LLM calls
      (a live load test would burn the self-hosted LLM).
    - **An admin-role ZAP pass** — the non-admin baseline is re-run *as admin* to check the
      admin surface with the privileges it actually has, then the promotion is revoked.
+
+### When the gate itself moves
+
+A blocking dependency gate is only credible if it can fail for reasons unrelated to your
+diff — and it did: `cargo-audit` went **red on an unchanged `Cargo.lock`** because the
+RustSec advisory database moved underneath the lockfile (new advisories published against
+already-pinned transitive deps, plus two yanked versions). The fix was the boring, honest
+kind: **semver-compatible `cargo update` bumps** clearing every finding — no new ignore
+entries, no manifest changes, gate config untouched — then a full CI-parity re-verification
+(workspace build, clippy, all tests, the authz filter) before the lockfile went back in.
+The alternative (adding ignores to go green) would have spent the gate's credibility,
+which is the one thing a ratchet can't recover.
 
 ### Why this framing
 

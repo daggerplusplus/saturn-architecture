@@ -13,6 +13,9 @@ of it.
 | [0004](./0004-async-ai-endpoint.md)       | **Async AI endpoint (202 + poll)** | Submit → poll for the LLM path so it scales on queue depth, not open connections.                                      |
 | [0005](./0005-queue-depth-autoscaling.md) | **Queue-depth autoscaling (KEDA)** | Scale the worker pool on *work in the queue*, not CPU.                                                                 |
 | [0006](./0006-transactional-outbox.md)    | **Durable transactional outbox**   | Make state + intent-to-emit atomic in Postgres; relay at-least-once to Redis. (Designed; staged.)                      |
+| [0007](./0007-resilient-vector-purge-on-delete.md) | **Resilient vector purge on delete** | Fail-closed → in-request retry → durable purge outbox: the delete never waits on, or fails because of, Qdrant. |
+| [0008](./0008-public-landing-route.md)    | **Public landing page as the pre-auth root** | A route in the SPA, not a second site: zero API calls pre-auth, an offline chat demo, honest pricing. |
+| [0009](./0009-token-swap-recolor.md)      | **Recolor as a bounded token swap** | A new visual identity expressed in two `:root` blocks — no component or behavior change, WCAG-AA measured. |
 
 Conventions: numbers are chronological; **Status** is one of *Accepted / Superseded /
 Deferred*. ADRs that are **Deferred** are kept because the *decision and its tradeoffs*

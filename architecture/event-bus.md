@@ -134,6 +134,17 @@ databases atomically" objection doesn't apply. So it's a real tradeoff, not a no
 **Decision: per-service table + a shared outbox crate.** The build is staged (the
 event-producing services first) — see `../decisions/` (transactional outbox).
 
+### The shape has already run once, narrower
+
+The first **real** durable outbox on the platform isn't on the event bus: the permanent
+conversation delete records chat-history vector purges that Qdrant hasn't accepted yet in
+`conversations.pending_vector_purges` (migration 1110), and a background worker drains the
+due entries with capped exponential backoff. Same discipline — durable backlog + drain
+worker + idempotent drain end to end — but the drain target is a vector store, not a
+stream, so there's no relay, no `XADD`, and no consumer-group dedup to carry. It proves
+the pattern on this codebase before the bus build does; the relay design above remains
+the plan for the dropped-`XADD` gap. See `../decisions/0007-resilient-vector-purge-on-delete.md`.
+
 ## Testing the bus
 
 - **Idempotency (the core):** apply the same logical event twice → the effect lands once.
