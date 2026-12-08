@@ -94,7 +94,7 @@ saturn-architecture/
 │   └── sample-validation-record.md  ← one sanitized change-validation record, end to end
 ├── ops/
 │   └── restore-runbook-sample.md ← a representative backup-validation + restore runbook
-└── screenshots/                  ← product UI, captured from the frontend in mock mode (no real data)
+└── screenshots/                  ← product UI, captured from the production deployment (throwaway demo account, no real data)
 ```
 
 Read `architecture/system-overview.md` first; it orients you to the rest.
@@ -103,14 +103,10 @@ Read `architecture/system-overview.md` first; it orients you to the rest.
 
 ## The product, in pictures
 
-The four landing-page shots are captured from the **production deployment** — the real
-build, real styling, no mock badge. The in-app shots below are captured from the frontend
-dev server in **mock mode** — in-browser fakes and a demo account created for those shots,
-**no real data**; logged-in screens against prod are deliberately not published until the
-owner decides how real user data should appear. Two honest artifacts of the mock shots:
-the dev-only mode badge ("All mock", bottom of the app) which never renders in a
-production build, and the professor's reply in the chat conversation, which the mock layer
-labels `[Mock professor]` rather than faking a live answer.
+Every shot here is captured from the **production deployment** — the real build, real
+styling, no dev badges. The logged-in screens use a **throwaway demo account** seeded with
+minimal dummy data (one enrollment, two short conversations) so **no real user data**
+appears in any shot; the account exists only for these captures and is disposable.
 
 ### Landing page — the public pre-auth root
 
@@ -141,7 +137,7 @@ the resilient-purge story in [`decisions/0007`](./decisions/0007-resilient-vecto
 
 | Widget history | Open conversation |
 |---|---|
-| ![Chat widget history list with a conversation row and its delete control](screenshots/chat-widget-history.png) | ![Open conversation: question and the mock professor's reply](screenshots/chat-widget-conversation.png) |
+| ![Chat widget history list with a conversation row and its delete control](screenshots/chat-widget-history.png) | ![Open conversation: question and the professor's grounded reply](screenshots/chat-widget-conversation.png) |
 | Mobile: full-screen takeover | Mobile: hamburger navigation |
 | ![Chat widget as a full-screen takeover on a phone](screenshots/mobile-chat-takeover.png) | ![Hamburger menu open on a phone](screenshots/mobile-hamburger-menu.png) |
 
