@@ -103,9 +103,12 @@ Read `architecture/system-overview.md` first; it orients you to the rest.
 
 ## The product, in pictures
 
-Captured from the frontend dev server in **mock mode** — in-browser fakes and a demo
-account created for these shots, **no real data and no backend**. Two honest artifacts of
-that: the dev-only mode badge ("All mock", bottom of the app) which never renders in a
+The four landing-page shots are captured from the **production deployment** — the real
+build, real styling, no mock badge. The in-app shots below are captured from the frontend
+dev server in **mock mode** — in-browser fakes and a demo account created for those shots,
+**no real data**; logged-in screens against prod are deliberately not published until the
+owner decides how real user data should appear. Two honest artifacts of the mock shots:
+the dev-only mode badge ("All mock", bottom of the app) which never renders in a
 production build, and the professor's reply in the chat conversation, which the mock layer
 labels `[Mock professor]` rather than faking a live answer.
 
